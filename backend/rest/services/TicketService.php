@@ -49,10 +49,24 @@ class TicketService extends BaseService
     }
 
     // The server fills in what the officer should not have to type:
-    // the next ticket number, the time and the standard fine of the violation
-    public function add($ticket)
+    // the next ticket number, the time and the standard fine of the violation.
+    // $current_user comes from the token (Flight::get("user") in the route).
+    public function add($ticket, $current_user = null)
     {
         $ticket = $this->normalize($ticket);
+
+        // WHO issued the ticket is decided here, not by the request body:
+        // an officer always writes tickets in their own name, even if the body
+        // says "officer_id": 1. An admin does data entry for the department and
+        // may name any officer; when they name none, it is their own.
+        if ($current_user !== null) {
+            if (($current_user["role"] ?? null) !== Roles::ADMIN) {
+                $ticket["officer_id"] = $current_user["id"];
+            } elseif (empty($ticket["officer_id"])) {
+                $ticket["officer_id"] = $current_user["id"];
+            }
+        }
+
         $ticket["ticket_number"] = $this->next_ticket_number();
         $ticket["issued_at"] = $ticket["issued_at"] ?? date("Y-m-d H:i:s");
         $ticket["status"] = "unpaid";                 // a new ticket is always unpaid
@@ -65,17 +79,32 @@ class TicketService extends BaseService
         return $this->get_by_id($created["id"]);
     }
 
-    // The ticket number never changes after it is issued
-    public function update($ticket, $id)
+    // The ticket number never changes after it is issued.
+    // Load the ticket FIRST (404 when it does not exist), then check the owner
+    // (403 when it belongs to another officer) - never the other way round.
+    public function update($ticket, $id, $current_user = null)
     {
+        $existing = $this->get_by_id($id);
+        $this->check_owner($existing, $current_user);
         unset($ticket["ticket_number"]);
+        if ($current_user !== null && ($current_user["role"] ?? null) !== Roles::ADMIN) {
+            unset($ticket["officer_id"]);          // an officer cannot hand their ticket to somebody else
+        }
         return parent::update($ticket, $id);
     }
 
-    // PUT /tickets/{id}/pay
-    public function pay($id)
+    public function delete($id, $current_user = null)
     {
         $ticket = $this->get_by_id($id);
+        $this->check_owner($ticket, $current_user);
+        $this->dao->delete($id);
+    }
+
+    // PUT /tickets/{id}/pay
+    public function pay($id, $current_user = null)
+    {
+        $ticket = $this->get_by_id($id);
+        $this->check_owner($ticket, $current_user);
         if (!in_array($ticket["status"], ["unpaid", "contested"], true)) {
             throw new ValidationException("Only an unpaid or contested ticket can be paid (this one is {$ticket["status"]}).");
         }
@@ -84,9 +113,10 @@ class TicketService extends BaseService
     }
 
     // PUT /tickets/{id}/cancel
-    public function cancel($id)
+    public function cancel($id, $current_user = null)
     {
         $ticket = $this->get_by_id($id);
+        $this->check_owner($ticket, $current_user);
         if ($ticket["status"] === "paid") {
             throw new ValidationException("A paid ticket cannot be cancelled.");
         }

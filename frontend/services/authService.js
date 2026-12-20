@@ -1,31 +1,33 @@
 /*
- * authService.js: MILESTONE 1 MOCK.
- * No backend yet, so login is simulated with two demo accounts.
- * In Milestone 4 this file will call the REST API (POST /auth/login),
- * store the JWT and read the role from the server response.
+ * authService.js: the requests of the authentication endpoints.
+ *
+ * The services are the only files that know API paths. The page scripts call
+ * AuthService.login(...), never RestClient or $.ajax - so when an endpoint
+ * changes, only this file changes.
  */
-const AuthService = (() => {
-  const KEY = 'spd_user';
-  const DEMO_ACCOUNTS = [
-    { email: 'admin@spd.test',   password: 'admin123', name: 'Anes Karic',  role: 'admin', badge: 'A-001', rank: 'Chief Inspector' },
-    { email: 'officer@spd.test', password: 'user123',  name: 'Emir Kovac',    role: 'user',  badge: 'P-214', rank: 'Patrol Officer' }
-  ];
+const AuthService = {
+  // POST /auth/login -> { user, token }. The page saves the token.
+  login: function (credentials, onSuccess, onError) {
+    RestClient.post('auth/login', credentials, onSuccess, onError);
+  },
 
-  function login(email, password) {
-    const match = DEMO_ACCOUNTS.find(a => a.email === email.trim().toLowerCase() && a.password === password);
-    if (!match) return null;
-    const { password: _hidden, ...user } = match; // never keep the password in storage
-    try { sessionStorage.setItem(KEY, JSON.stringify(user)); } catch (e) { /* storage blocked: stay logged out */ }
-    return user;
+  // POST /auth/register -> the account waits for an admin to approve it
+  register: function (officer, onSuccess, onError) {
+    RestClient.post('auth/register', officer, onSuccess, onError);
+  },
+
+  // GET /auth/me -> the own account, fresh from the database
+  getProfile: function (onSuccess, onError) {
+    RestClient.get('auth/me', onSuccess, onError);
+  },
+
+  // PUT /auth/me -> change name, e-mail, rank or password
+  updateProfile: function (changes, onSuccess, onError) {
+    RestClient.put('auth/me', changes, onSuccess, onError);
+  },
+
+  // GET /auth/session -> who is logged in and until when
+  getSession: function (onSuccess, onError) {
+    RestClient.get('auth/session', onSuccess, onError);
   }
-
-  function current() {
-    try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; }
-  }
-
-  function logout() {
-    try { sessionStorage.removeItem(KEY); } catch (e) { /* ignore */ }
-  }
-
-  return { login, current, logout, DEMO_ACCOUNTS };
-})();
+};

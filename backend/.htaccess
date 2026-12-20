@@ -1,4 +1,13 @@
 RewriteEngine On
+
+# Apache (XAMPP) does not always pass the Authorization header to PHP.
+# Without these two lines every request would answer 401 "Missing
+# authentication token." even with a correct token. The second line copies the
+# header into REDIRECT_HTTP_AUTHORIZATION, which AuthMiddleware also reads.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Everything that is not a real file or folder goes to index.php (FlightPHP)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php [QSA,L]

@@ -1,4 +1,13 @@
 <?php
+/*
+ * People known to the department.
+ *
+ * PERMISSIONS: every logged-in officer may read the register and add or
+ * correct a person - that is daily police work. DELETING a person is an
+ * administration action (the records of that person would lose their owner),
+ * so it is admin only.
+ */
+
 // GET /citizens  or  /citizens?search=muj
 Flight::route("GET /citizens", function () {
     $search = Flight::request()->query["search"] ?? null;
@@ -28,7 +37,7 @@ Flight::route("PUT /citizens/@id:[0-9]+", function ($id) {
 Flight::route("DELETE /citizens/@id:[0-9]+", function ($id) {
     Flight::citizen_service()->delete($id);
     Flight::json(["message" => "Citizen deleted."]);
-});
+})->addMiddleware(new RoleMiddleware([Roles::ADMIN]));
 
 // Everything recorded about one citizen
 Flight::route("GET /citizens/@id:[0-9]+/vehicles", function ($id) {

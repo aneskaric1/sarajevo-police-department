@@ -13,7 +13,8 @@ class VehiclePaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'List of vehicles', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Vehicle'))),
-            new OA\Response(response: 400, description: 'Invalid filter value', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid filter value', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getVehicles() {}
@@ -25,6 +26,7 @@ class VehiclePaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'The vehicle', content: new OA\JsonContent(ref: '#/components/schemas/Vehicle')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Vehicle not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -36,7 +38,8 @@ class VehiclePaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/VehicleInput')),
         responses: [
             new OA\Response(response: 201, description: 'The created vehicle', content: new OA\JsonContent(ref: '#/components/schemas/Vehicle')),
-            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postVehicles() {}
@@ -51,6 +54,7 @@ class VehiclePaths
         responses: [
             new OA\Response(response: 200, description: 'The updated vehicle', content: new OA\JsonContent(ref: '#/components/schemas/Vehicle')),
             new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Vehicle not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -63,6 +67,8 @@ class VehiclePaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Vehicle deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Vehicle not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

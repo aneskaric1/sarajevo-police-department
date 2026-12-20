@@ -1,11 +1,12 @@
 <?php
 require_once __DIR__ . "/BaseService.php";
 require_once __DIR__ . "/../dao/UserDao.php";
+require_once __DIR__ . "/../dao/TicketDao.php";
 
 // Officers and administrators. The client sends "password"; only its hash is stored.
 class UserService extends BaseService
 {
-    public const ROLES = ["admin", "user"];
+    public const ROLES = [Roles::ADMIN, Roles::USER];
     public const STATUSES = ["active", "pending"];
 
     protected $entity_name = "Officer";
@@ -45,6 +46,42 @@ class UserService extends BaseService
         }
         unset($user["password"]);
         return parent::update($user, $id);
+    }
+
+    /*
+     * PUT /users/{id}/approve - an officer who registered gets their account
+     * unlocked. Until then login answers 403 (AuthService::login).
+     */
+    public function approve($id)
+    {
+        $user = $this->get_by_id($id);
+        if ($user["status"] === "active") {
+            throw new ValidationException("Officer {$user["badge_number"]} is already active.");
+        }
+        $this->dao->update(["status" => "active"], $id);
+        return $this->get_by_id($id);
+    }
+
+    /*
+     * An admin must not delete the account they are logged in with: that would
+     * lock them out in the middle of the work. $current_user comes from the token.
+     */
+    public function delete($id, $current_user = null)
+    {
+        $user = $this->get_by_id($id);
+        if ($current_user !== null && (int) $current_user["id"] === (int) $user["id"]) {
+            throw new ValidationException("You cannot delete the account you are logged in with.");
+        }
+        // A ticket must always say who issued it, so an officer with tickets
+        // stays in the records. (Incidents are kept: their officer_id becomes
+        // NULL through ON DELETE SET NULL.)
+        $tickets = count((new TicketDao())->get_by_officer($id));
+        if ($tickets > 0) {
+            throw new ValidationException(
+                "Officer {$user["badge_number"]} has issued $tickets ticket(s) and cannot be deleted. Set the account to pending instead."
+            );
+        }
+        $this->dao->delete($id);
     }
 
     protected function validate($user, $id = null)

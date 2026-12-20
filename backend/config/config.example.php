@@ -19,8 +19,15 @@ class Config
     public static function PATROL_LATITUDE()  { return self::get_env("PATROL_LATITUDE", "43.8563"); }
     public static function PATROL_LONGITUDE() { return self::get_env("PATROL_LONGITUDE", "18.4131"); }
 
-    // Used from Milestone 4 on
-    public static function JWT_SECRET() { return self::get_env("JWT_SECRET", "change-me-to-a-long-random-string"); }
+    /* ---------- Authentication (JWT) ---------- */
+    // JWT_SECRET signs every token: anybody who knows it can create a valid
+    // token for any user. In your own config.php put a random string of at
+    // least 32 characters, for example the output of
+    //   php -r "echo bin2hex(random_bytes(32));"
+    public static function JWT_SECRET() { return self::get_env("JWT_SECRET", "change-me-to-a-long-random-string-of-at-least-32-characters"); }
+    // How long a token stays valid, in seconds. Without an expiry a stolen
+    // token would work forever.
+    public static function JWT_EXPIRATION() { return self::get_env("JWT_EXPIRATION", 60 * 60 * 8); }   // 8 hours (one shift)
 
     private static function get_env($name, $default)
     {

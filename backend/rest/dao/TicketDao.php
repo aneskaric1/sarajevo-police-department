@@ -76,4 +76,26 @@ class TicketDao extends BaseDao
             ["status" => $status]
         )["total"];
     }
+
+    // Dashboard chart "Tickets per month": [{ month: "2026-10", total: 7 }, ...]
+    // SUBSTR cuts "2026-10" out of "2026-10-21 10:20:00".
+    public function count_per_month($months = 6)
+    {
+        return $this->query(
+            "SELECT SUBSTR(issued_at, 1, 7) AS month, COUNT(*) AS total
+             FROM tickets
+             GROUP BY SUBSTR(issued_at, 1, 7)
+             ORDER BY month DESC
+             LIMIT " . (int) $months
+        );
+    }
+
+    // Dashboard card of ONE officer: the tickets they issued since a date
+    public function count_by_officer_since($officer_id, $from)
+    {
+        return (int) $this->query_unique(
+            "SELECT COUNT(*) AS total FROM tickets WHERE officer_id = :officer_id AND issued_at >= :from",
+            ["officer_id" => $officer_id, "from" => $from]
+        )["total"];
+    }
 }
