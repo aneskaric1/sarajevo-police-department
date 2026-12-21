@@ -7,7 +7,8 @@ class ViolationTypePaths
     #[OA\Get(
         path: '/violation-types', tags: ['violation-types'], summary: 'List all violation types',
         responses: [
-            new OA\Response(response: 200, description: 'List of violation types', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/ViolationType')))
+            new OA\Response(response: 200, description: 'List of violation types', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/ViolationType'))),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getViolationTypes() {}
@@ -19,6 +20,7 @@ class ViolationTypePaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'The violation type', content: new OA\JsonContent(ref: '#/components/schemas/ViolationType')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Violation type not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -30,7 +32,9 @@ class ViolationTypePaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/ViolationTypeInput')),
         responses: [
             new OA\Response(response: 201, description: 'The created violation type', content: new OA\JsonContent(ref: '#/components/schemas/ViolationType')),
-            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postViolationTypes() {}
@@ -45,6 +49,8 @@ class ViolationTypePaths
         responses: [
             new OA\Response(response: 200, description: 'The updated violation type', content: new OA\JsonContent(ref: '#/components/schemas/ViolationType')),
             new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Violation type not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -58,6 +64,8 @@ class ViolationTypePaths
         responses: [
             new OA\Response(response: 200, description: 'Violation type deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 400, description: 'The violation type is used by tickets', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Violation type not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

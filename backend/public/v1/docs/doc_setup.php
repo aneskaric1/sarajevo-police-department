@@ -7,12 +7,31 @@ use OpenApi\Attributes as OA;
 
 #[OA\Info(
     title: 'Sarajevo Police Department API',
-    description: 'REST API of the Sarajevo Police Department portal: officers, citizens, vehicles, violation types, tickets and incidents, plus patrol weather from Open-Meteo. IT 2001 Web Programming project.',
-    version: '1.0',
+    description: 'REST API of the Sarajevo Police Department portal: officers, citizens, vehicles, violation types, tickets and incidents, plus patrol weather from Open-Meteo. IT 2001 Web Programming project.
+
+**Logging in:** send POST /auth/login, copy the token from the answer, click **Authorize** at the top of this page and paste it WITHOUT the word Bearer. Swagger UI then sends it with every request. Endpoints with a lock need the token (401 without it); endpoints marked "Admins only" answer 403 for a regular officer.
+
+Test accounts: admin@spd.test / admin123 (admin) and officer@spd.test / user123 (officer).',
+    version: '1.1',
     contact: new OA\Contact(name: 'Anes Karic', email: 'anes.karic1@stu.ibu.edu.ba')
 )]
 #[OA\Server(url: API_BASE_URL, description: 'This server')]
-#[OA\Tag(name: 'users', description: 'Officers and administrators')]
+/* The Authorize button. type http + scheme bearer means the header
+   "Authorization: Bearer <token>" - the same header AuthMiddleware reads. */
+#[OA\SecurityScheme(
+    securityScheme: 'bearerAuth',
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+    description: 'Paste only the token from POST /auth/login, without the word Bearer.'
+)]
+/* Every endpoint needs the token, EXCEPT the ones that say security: []
+   (POST /auth/register and POST /auth/login). */
+#[OA\OpenApi(security: [['bearerAuth' => []]])]
+#[OA\Tag(name: 'status', description: 'Health check of the API')]
+#[OA\Tag(name: 'auth', description: 'Registration, login and the signed-in officer')]
+#[OA\Tag(name: 'dashboard', description: 'The numbers of the dashboard, in one request')]
+#[OA\Tag(name: 'users', description: 'Officers and administrators (admins only)')]
 #[OA\Tag(name: 'citizens', description: 'People known to the department')]
 #[OA\Tag(name: 'vehicles', description: 'Registered vehicles and their owners')]
 #[OA\Tag(name: 'violation-types', description: 'Catalogue of violations with the standard fine')]
@@ -60,6 +79,62 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'role', type: 'string', enum: ['admin', 'user'], example: 'user'),
         new OA\Property(property: 'status', type: 'string', enum: ['active', 'pending'], example: 'active'),
         new OA\Property(property: 'created_at', type: 'string', example: '2026-10-30 01:00:00')
+    ]
+)]
+#[OA\Schema(
+    schema: 'LoginInput',
+    required: ['email', 'password'],
+    properties: [
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'officer@spd.test'),
+        new OA\Property(property: 'password', type: 'string', format: 'password', example: 'user123')
+    ]
+)]
+#[OA\Schema(
+    schema: 'LoginResponse',
+    description: 'The token is signed with JWT_SECRET and is valid for JWT_EXPIRATION seconds.',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+        new OA\Property(property: 'token', type: 'string', example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...')
+    ]
+)]
+#[OA\Schema(
+    schema: 'RegisterResponse',
+    description: 'A new account has role user and status pending: an administrator approves it before the first login.',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+        new OA\Property(property: 'message', type: 'string', example: 'Your account was created. An administrator has to approve your badge number before you can log in.')
+    ]
+)]
+#[OA\Schema(
+    schema: 'Session',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+        new OA\Property(property: 'expires_at', type: 'string', example: '2026-12-13 18:20:03'),
+        new OA\Property(property: 'expires_in', type: 'integer', description: 'Seconds until the token expires', example: 28795)
+    ]
+)]
+#[OA\Schema(
+    schema: 'MonthCount',
+    properties: [
+        new OA\Property(property: 'month', type: 'string', example: '2026-10'),
+        new OA\Property(property: 'total', type: 'integer', example: 7)
+    ]
+)]
+#[OA\Schema(
+    schema: 'Dashboard',
+    description: 'The answer depends on who asks: my_tickets_month and my_incidents belong to the signed-in officer, pending_officers is only sent to an admin.',
+    properties: [
+        new OA\Property(property: 'stats', type: 'object', properties: [
+            new OA\Property(property: 'open_incidents', type: 'integer', example: 3),
+            new OA\Property(property: 'unpaid_tickets', type: 'integer', example: 4),
+            new OA\Property(property: 'active_officers', type: 'integer', example: 5),
+            new OA\Property(property: 'my_tickets_month', type: 'integer', example: 2),
+            new OA\Property(property: 'pending_officers', type: 'integer', description: 'Admins only', example: 1)
+        ]),
+        new OA\Property(property: 'tickets_per_month', type: 'array', items: new OA\Items(ref: '#/components/schemas/MonthCount')),
+        new OA\Property(property: 'incidents_by_type', type: 'array', items: new OA\Items(ref: '#/components/schemas/IncidentTypeCount')),
+        new OA\Property(property: 'recent_incidents', type: 'array', items: new OA\Items(ref: '#/components/schemas/Incident')),
+        new OA\Property(property: 'my_incidents', type: 'array', items: new OA\Items(ref: '#/components/schemas/Incident'))
     ]
 )]
 #[OA\Schema(
@@ -120,8 +195,8 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'TicketInput',
-    description: 'ticket_number and status are set by the server. Without fine_amount the standard fine of the violation is used; without issued_at the current time.',
-    required: ['citizen_id', 'violation_type_id', 'officer_id', 'location'],
+    description: 'ticket_number and status are set by the server. Without fine_amount the standard fine of the violation is used; without issued_at the current time. officer_id is taken from the token for an officer (a value sent here is ignored); only an admin may name another officer.',
+    required: ['citizen_id', 'violation_type_id', 'location'],
     properties: [
         new OA\Property(property: 'citizen_id', type: 'integer', example: 1),
         new OA\Property(property: 'vehicle_id', type: 'integer', nullable: true, example: 1),

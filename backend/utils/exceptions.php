@@ -1,7 +1,7 @@
 <?php
 /*
  * Exceptions that know their HTTP status.
- * A service throws them; the error handler in index.php turns them into JSON.
+ * A service or a middleware throws them; ErrorMiddleware turns them into JSON.
  * The message is written for the user, so it can be shown as it is.
  */
 class HttpException extends Exception
@@ -18,6 +18,19 @@ class HttpException extends Exception
 class ValidationException extends HttpException
 {
     protected $status = 400;
+}
+
+// 401: WHO are you? No token, a changed token or an expired token (AuthMiddleware)
+class UnauthorizedException extends HttpException
+{
+    protected $status = 401;
+}
+
+// 403: we know who you are and the answer is no - wrong role (RoleMiddleware)
+// or somebody else's record (BaseService::check_owner)
+class ForbiddenException extends HttpException
+{
+    protected $status = 403;
 }
 
 // 404: the requested record does not exist

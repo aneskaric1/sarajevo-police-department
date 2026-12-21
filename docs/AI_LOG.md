@@ -45,3 +45,20 @@
 1. **A comment that closed itself.** The generated `doc_setup.php` had a comment explaining that comments must be written as `/* */`. The `*/` inside the text ended the comment early and PHP stopped with a parse error. Noticed with `php -l`. Fixed by rewording the comment.
 2. **Quotes in the OpenAPI examples.** The example `Field 'location' is required.` was written inside single quotes without escaping, which broke the PHP syntax of the schema. Noticed with `php -l`; fixed by escaping the quotes (`\'`).
 3. **Testing without the real tools.** Because Composer and Open-Meteo were blocked for the AI, it could not prove that `composer install` and the live weather call work. It said so and tested with replacements, which is not the same as the real thing.
+
+## Milestone 4: authentication, authorization, middleware, logging and the connected frontend
+
+### AI tools used
+- Claude (Claude Code): wrote the authentication (`AuthService`, `AuthRoutes`, `firebase/php-jwt`), the four middleware classes (`AuthMiddleware`, `RoleMiddleware`, `ErrorMiddleware`, `RequestLogMiddleware`), `utils/Logger.php` and `utils/Roles.php`, the role and ownership rules in the services (`check_owner`), `DashboardService`, the Swagger security scheme with the 401/403 answers, and the whole connected frontend (`utils/config.js`, `auth.js`, `rest-client.js`, one service per entity in `frontend/services/`, one page script per view in `frontend/pages/`, and the views rewritten without static data).
+- Before writing anything it read the lab and lecture material of weeks 7-10 that I sent, so the structure follows the course (one `RestClient`, middleware registered in `index.php`, the permission matrix first).
+- Tests in the AI environment: 82 API requests against an SQLite copy (401, 403, ownership, logs) and 58 checks in a real Chrome browser driving the SPA against the running backend. It could not use Composer, MySQL or the real Open-Meteo API, so I run those on XAMPP myself.
+
+### Most important prompts
+1. "Let's go to milestone 4" - with the lab documents and slides of weeks 7-10 attached: "research these first".
+2. "M3 is merged into main. I agree with your proposal. Do it the way the instructions say. Also check the project so far, delete what is not needed, and comment everything we did and everything you did, so that I can defend it."
+
+### Cases where the AI was wrong or produced poor code
+1. **A form reset emptied the badge number.** In `profile-page.js` the AI first wrote the badge number into the disabled field and then called `UI.fillForm()`, which starts with `form.reset()`. The reset put the field back to its empty default, so the profile page showed everything except the badge number. Noticed by the browser test ("the profile is filled from GET /auth/me" failed). Fixed by setting the field after `fillForm()` and writing the reason in a comment.
+2. **An open modal blocked the next view.** In a single-page application the page never reloads. When a modal was open and I clicked a menu entry, Bootstrap's grey backdrop stayed on top of the new view, so nothing could be clicked any more. The browser test found it with the message "Node is covered by `<div>` at the click point" - something I would probably have blamed on the browser. Fixed with `UI.closeModals()`, which the router now calls on every view change.
+3. **A generated file that did not parse.** The AI wrote a script to add the 401 and 403 answers to the existing OpenAPI files. It inserted a comma that was already there, so the files contained `)),,` and PHP stopped with "Cannot use empty array elements in arrays". Noticed with `php -l` over all paths files. Fixed, and the check was repeated until every file was clean. Lesson: a script that edits source code has to be linted afterwards, not trusted.
+4. **The weather card was only tested in its failure path.** The sandbox of the AI cannot reach api.open-meteo.com, so the dashboard card was verified only with the 503 answer ("The weather service is not available right now"). The success path is tested on my machine, where the call works.

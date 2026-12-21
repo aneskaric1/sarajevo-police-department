@@ -7,7 +7,8 @@ class IncidentCitizenPaths
     #[OA\Get(
         path: '/incident-citizens', tags: ['incident-citizens'], summary: 'List all incident citizens',
         responses: [
-            new OA\Response(response: 200, description: 'List of incident citizens', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/IncidentCitizen')))
+            new OA\Response(response: 200, description: 'List of incident citizens', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/IncidentCitizen'))),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getIncidentCitizens() {}
@@ -19,6 +20,7 @@ class IncidentCitizenPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'The involvement record', content: new OA\JsonContent(ref: '#/components/schemas/IncidentCitizen')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Involvement record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -30,7 +32,9 @@ class IncidentCitizenPaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/IncidentCitizenInput')),
         responses: [
             new OA\Response(response: 201, description: 'The created involvement record', content: new OA\JsonContent(ref: '#/components/schemas/IncidentCitizen')),
-            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your case: only the officer it is assigned to or an admin', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postIncidentCitizens() {}
@@ -45,6 +49,8 @@ class IncidentCitizenPaths
         responses: [
             new OA\Response(response: 200, description: 'The updated involvement record', content: new OA\JsonContent(ref: '#/components/schemas/IncidentCitizen')),
             new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your case: only the officer it is assigned to or an admin', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Involvement record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -57,6 +63,8 @@ class IncidentCitizenPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Involvement record deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your case: only the officer it is assigned to or an admin', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Involvement record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

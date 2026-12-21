@@ -1,21 +1,57 @@
+<!--
+  My profile: GET /auth/me fills the form, PUT /auth/me saves it.
+  Badge number and role are shown but disabled: they are administration
+  fields, and the backend removes them from a PUT /auth/me anyway.
+-->
 <div class="row g-3">
   <div class="col-12 col-lg-4">
     <div class="panel p-4 text-center">
       <i class="bi bi-person-circle display-3"></i>
-      <h2 class="h4 mt-2 mb-0">Your account</h2>
-      <p class="text-secondary mb-0">Details for the signed-in officer</p>
+      <h2 class="h4 mt-2 mb-0" id="profile-name">Your account</h2>
+      <p class="text-secondary mb-2" id="profile-rank">Details for the signed-in officer</p>
+      <span class="badge text-bg-dark" id="profile-role">officer</span>
+      <hr>
+      <p class="small text-secondary mb-0">
+        Your session ends at<br><strong id="profile-session">-</strong>
+      </p>
     </div>
   </div>
   <div class="col-12 col-lg-8">
     <div class="panel">
       <div class="panel-head"><h2>Profile</h2></div>
-      <form class="p-3" data-demo-form="Profile saved" novalidate>
+      <form class="p-3" id="form-profile" novalidate>
+        <div class="alert alert-danger d-none" id="profile-form-error" role="alert"></div>
         <div class="row g-3">
-          <div class="col-md-6"><label for="pf-first" class="form-label">First name</label><input class="form-control" id="pf-first" value="Emir" required></div>
-          <div class="col-md-6"><label for="pf-last" class="form-label">Last name</label><input class="form-control" id="pf-last" value="Kovac" required></div>
-          <div class="col-md-6"><label for="pf-badge" class="form-label">Badge number</label><input class="form-control" id="pf-badge" value="P-214" disabled></div>
-          <div class="col-md-6"><label for="pf-email" class="form-label">Email</label><input type="email" class="form-control" id="pf-email" value="officer@spd.test" required></div>
-          <div class="col-md-6"><label for="pf-pass" class="form-label">New password</label><input type="password" class="form-control" id="pf-pass" minlength="8" autocomplete="new-password"></div>
+          <div class="col-md-6">
+            <label for="pf-first" class="form-label">First name</label>
+            <input class="form-control" id="pf-first" name="first_name" minlength="2" maxlength="50" required>
+            <div class="invalid-feedback">At least 2 characters.</div>
+          </div>
+          <div class="col-md-6">
+            <label for="pf-last" class="form-label">Last name</label>
+            <input class="form-control" id="pf-last" name="last_name" minlength="2" maxlength="50" required>
+            <div class="invalid-feedback">At least 2 characters.</div>
+          </div>
+          <div class="col-md-6">
+            <label for="pf-badge" class="form-label">Badge number</label>
+            <input class="form-control" id="pf-badge" disabled>
+            <div class="form-text">Only an administrator can change this.</div>
+          </div>
+          <div class="col-md-6">
+            <label for="pf-email" class="form-label">E-mail</label>
+            <input type="email" class="form-control" id="pf-email" name="email" required>
+            <div class="invalid-feedback">Enter a valid e-mail address.</div>
+          </div>
+          <div class="col-md-6">
+            <label for="pf-rank" class="form-label">Rank</label>
+            <input class="form-control" id="pf-rank" name="officer_rank" maxlength="50">
+          </div>
+          <div class="col-md-6">
+            <label for="pf-password" class="form-label">New password</label>
+            <input type="password" class="form-control" id="pf-password" name="password" minlength="8" autocomplete="new-password">
+            <div class="form-text">Leave empty to keep the current password.</div>
+            <div class="invalid-feedback">At least 8 characters.</div>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary mt-3">Save profile</button>
       </form>

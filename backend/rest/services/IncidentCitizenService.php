@@ -38,6 +38,48 @@ class IncidentCitizenService extends BaseService
         return $this->dao->get_by_citizen($citizen_id);
     }
 
+    /*
+     * An involvement record belongs to its INCIDENT, so the incident decides
+     * who may add, change or remove it: the officer who handles the case, or
+     * an admin. This is ownership through the parent record.
+     */
+    public function add($link, $current_user = null)
+    {
+        $link = $this->normalize($link);
+        $this->validate($link);                                        // 400: both must exist, case not closed
+        $this->check_incident_owner($link["incident_id"], $current_user);   // 403: not your case
+        $created = $this->dao->add($link);
+        return $this->get_by_id($created["id"]);
+    }
+
+    public function update($link, $id, $current_user = null)
+    {
+        $existing = $this->get_by_id($id);                             // 404
+        $this->check_incident_owner($existing["incident_id"], $current_user);
+        return parent::update($link, $id);
+    }
+
+    public function delete($id, $current_user = null)
+    {
+        $existing = $this->get_by_id($id);
+        $this->check_incident_owner($existing["incident_id"], $current_user);
+        $this->dao->delete($id);
+    }
+
+    private function check_incident_owner($incident_id, $current_user)
+    {
+        if ($current_user === null || ($current_user["role"] ?? null) === Roles::ADMIN) {
+            return;
+        }
+        $incident = $this->incident_dao->get_by_id($incident_id);
+        if ($incident === null) {
+            throw new ValidationException("Incident {$incident_id} does not exist.");
+        }
+        if ((int) ($incident["officer_id"] ?? 0) !== (int) $current_user["id"]) {
+            throw new ForbiddenException("You can only change the people recorded in the incidents you handle.");
+        }
+    }
+
     protected function validate($link, $id = null)
     {
         Validator::required($link, ["incident_id", "citizen_id", "involvement"]);

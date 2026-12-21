@@ -11,10 +11,21 @@ class TicketPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'List of tickets', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Ticket'))),
-            new OA\Response(response: 400, description: 'Invalid filter value', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid filter value', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getTickets() {}
+
+    #[OA\Get(
+        path: '/tickets/mine', tags: ['tickets'], summary: 'The tickets of the signed-in officer',
+        description: 'The officer id comes from the token, so nobody can ask for the tickets of a colleague by putting another id in the URL.',
+        responses: [
+            new OA\Response(response: 200, description: 'The own tickets', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Ticket'))),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+        ]
+    )]
+    public function getTicketsMine() {}
 
     #[OA\Get(
         path: '/tickets/{id}', tags: ['tickets'], summary: 'Get one ticket',
@@ -23,6 +34,7 @@ class TicketPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'The ticket', content: new OA\JsonContent(ref: '#/components/schemas/Ticket')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Ticket not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -34,7 +46,8 @@ class TicketPaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/TicketInput')),
         responses: [
             new OA\Response(response: 201, description: 'The created ticket', content: new OA\JsonContent(ref: '#/components/schemas/Ticket')),
-            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postTickets() {}
@@ -49,6 +62,8 @@ class TicketPaths
         responses: [
             new OA\Response(response: 200, description: 'The updated ticket', content: new OA\JsonContent(ref: '#/components/schemas/Ticket')),
             new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your ticket: only the officer who issued it or an admin', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Ticket not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -61,6 +76,8 @@ class TicketPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Ticket deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your ticket: only the officer who issued it or an admin', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Ticket not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -74,6 +91,8 @@ class TicketPaths
         responses: [
             new OA\Response(response: 200, description: 'The paid ticket', content: new OA\JsonContent(ref: '#/components/schemas/Ticket')),
             new OA\Response(response: 400, description: 'Only an unpaid or contested ticket can be paid', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your ticket: only the officer who issued it or an admin', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Ticket not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -87,6 +106,8 @@ class TicketPaths
         responses: [
             new OA\Response(response: 200, description: 'The cancelled ticket', content: new OA\JsonContent(ref: '#/components/schemas/Ticket')),
             new OA\Response(response: 400, description: 'The ticket is paid or already cancelled', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your ticket: only the officer who issued it or an admin', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Ticket not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

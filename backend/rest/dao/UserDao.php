@@ -59,4 +59,13 @@ class UserDao extends BaseDao
             ["status" => $status]
         );
     }
+
+    // Dashboard cards: officers on duty (active) and accounts waiting (pending)
+    public function count_by_status($status)
+    {
+        return (int) $this->query_unique(
+            "SELECT COUNT(*) AS total FROM users WHERE status = :status",
+            ["status" => $status]
+        )["total"];
+    }
 }

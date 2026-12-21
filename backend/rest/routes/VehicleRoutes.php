@@ -1,4 +1,12 @@
 <?php
+/*
+ * Registered vehicles, each owned by one citizen.
+ *
+ * PERMISSIONS: like the citizens register - every logged-in officer may read,
+ * add and correct (also mark a vehicle as stolen or found), only an admin may
+ * delete a vehicle from the records.
+ */
+
 // GET /vehicles  or  /vehicles?status=stolen  or  /vehicles?plate=A12-K-345
 Flight::route("GET /vehicles", function () {
     $query = Flight::request()->query;
@@ -30,4 +38,4 @@ Flight::route("PUT /vehicles/@id:[0-9]+", function ($id) {
 Flight::route("DELETE /vehicles/@id:[0-9]+", function ($id) {
     Flight::vehicle_service()->delete($id);
     Flight::json(["message" => "Vehicle deleted."]);
-});
+})->addMiddleware(new RoleMiddleware([Roles::ADMIN]));

@@ -2,6 +2,7 @@
 require_once __DIR__ . "/../../config/config.php";
 require_once __DIR__ . "/../../utils/exceptions.php";
 require_once __DIR__ . "/../../utils/Validator.php";
+require_once __DIR__ . "/../../utils/Logger.php";
 
 /*
  * Patrol weather from the external Open-Meteo API (https://open-meteo.com).
@@ -65,7 +66,7 @@ class WeatherService
 
         // Check that the parts we use are really there
         if (!isset($data["current"]["temperature_2m"], $data["daily"]["time"]) || !is_array($data["daily"]["time"])) {
-            error_log("Open-Meteo: unexpected answer: " . substr(json_encode($data), 0, 300));
+            Logger::error("EXTERNAL API Open-Meteo unexpected answer: " . substr(json_encode($data), 0, 200));
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
 
@@ -102,9 +103,12 @@ class WeatherService
         return ["description" => $description, "icon" => $icon];
     }
 
-    // One place for every check of the external call
+    // One place for every check of the external call.
+    // Every call and every failure is written to the logs, so the defense
+    // question "did Open-Meteo answer, and how fast?" can be answered.
     private function request($url)
     {
+        $started = microtime(true);
         $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -115,20 +119,23 @@ class WeatherService
         $body = curl_exec($curl);
         $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $curl_error = curl_error($curl);
+        $milliseconds = (int) round((microtime(true) - $started) * 1000);
 
         if ($body === false) {                      // timeout, DNS error, no internet
-            error_log("Open-Meteo: request failed: $curl_error");
+            Logger::error("EXTERNAL API Open-Meteo request failed after {$milliseconds}ms: $curl_error");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
         if ($status !== 200) {                      // their error
-            error_log("Open-Meteo: HTTP $status: " . substr($body, 0, 300));
+            Logger::error("EXTERNAL API Open-Meteo HTTP $status after {$milliseconds}ms: " . substr($body, 0, 200));
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
         $data = json_decode($body, true);
         if (!is_array($data)) {                     // a 200 with HTML inside is still a failure
-            error_log("Open-Meteo: answer is not JSON");
+            Logger::error("EXTERNAL API Open-Meteo answer is not JSON after {$milliseconds}ms");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
+
+        Logger::info("EXTERNAL API Open-Meteo $status {$milliseconds}ms $url");
         return $data;
     }
 }

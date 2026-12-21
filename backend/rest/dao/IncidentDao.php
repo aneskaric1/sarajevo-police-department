@@ -63,4 +63,20 @@ class IncidentDao extends BaseDao
     {
         return $this->query("SELECT type, COUNT(*) AS total FROM incidents GROUP BY type ORDER BY total DESC");
     }
+
+    // Dashboard card: e.g. how many incidents are still open
+    public function count_by_status($status)
+    {
+        return (int) $this->query_unique(
+            "SELECT COUNT(*) AS total FROM incidents WHERE status = :status",
+            ["status" => $status]
+        )["total"];
+    }
+
+    // Dashboard table "Recent incidents". The limit is cast to an int and put
+    // into the SQL, because MySQL does not accept a placeholder after LIMIT.
+    public function get_recent($limit = 5)
+    {
+        return $this->query(self::SELECT . " ORDER BY i.reported_at DESC LIMIT " . (int) $limit);
+    }
 }

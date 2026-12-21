@@ -36,10 +36,15 @@ class IncidentService extends BaseService
         return $this->dao->count_by_type();
     }
 
-    // The case number (INC-2026-0413) and the time are given by the server
-    public function add($incident)
+    // The case number (INC-2026-0413) and the time are given by the server.
+    // An officer always takes the case they report; an admin may assign it to
+    // any officer, or leave it unassigned for somebody to pick up later.
+    public function add($incident, $current_user = null)
     {
         $incident = $this->normalize($incident);
+        if ($current_user !== null && ($current_user["role"] ?? null) !== Roles::ADMIN) {
+            $incident["officer_id"] = $current_user["id"];
+        }
         $incident["case_number"] = $this->next_case_number();
         $incident["reported_at"] = $incident["reported_at"] ?? date("Y-m-d H:i:s");
         $incident["status"] = $incident["status"] ?? "open";
@@ -48,10 +53,28 @@ class IncidentService extends BaseService
         return $this->get_by_id($created["id"]);
     }
 
-    public function update($incident, $id)
+    // 404 first (no such case), then 403 (not your case): an officer may only
+    // change the incidents assigned to them, an admin may change all of them.
+    public function update($incident, $id, $current_user = null)
     {
-        unset($incident["case_number"]);
+        $existing = $this->get_by_id($id);
+        $this->check_owner($existing, $current_user);
+        unset($incident["case_number"]);           // the case number never changes
+        if ($current_user !== null && ($current_user["role"] ?? null) !== Roles::ADMIN) {
+            unset($incident["officer_id"]);        // only an admin reassigns a case
+        }
         return parent::update($incident, $id);
+    }
+
+    // Deleting a case is an administration action; officers close it instead
+    // (PUT with status "closed"). The route already limits this to admins,
+    // the check here is the second lock, for calls that do not come through
+    // that route.
+    public function delete($id, $current_user = null)
+    {
+        $incident = $this->get_by_id($id);
+        $this->check_owner($incident, $current_user);
+        $this->dao->delete($id);
     }
 
     protected function normalize($incident)

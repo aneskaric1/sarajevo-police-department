@@ -11,7 +11,9 @@ class UserPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'List of users', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/User'))),
-            new OA\Response(response: 400, description: 'Invalid filter value', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid filter value', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getUsers() {}
@@ -23,6 +25,8 @@ class UserPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'The officer', content: new OA\JsonContent(ref: '#/components/schemas/User')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Officer not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -34,7 +38,9 @@ class UserPaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/UserInput')),
         responses: [
             new OA\Response(response: 201, description: 'The created officer', content: new OA\JsonContent(ref: '#/components/schemas/User')),
-            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postUsers() {}
@@ -49,6 +55,8 @@ class UserPaths
         responses: [
             new OA\Response(response: 200, description: 'The updated officer', content: new OA\JsonContent(ref: '#/components/schemas/User')),
             new OA\Response(response: 400, description: 'Invalid data or a broken rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Officer not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -61,10 +69,28 @@ class UserPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Officer deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Officer not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function deleteUsers() {}
+
+    #[OA\Put(
+        path: '/users/{id}/approve', tags: ['users'], summary: 'Approve a registered account (admins only)',
+        description: 'Sets the status from pending to active. Until then POST /auth/login answers 403 for that officer.',
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Id', example: 5, schema: new OA\Schema(type: 'integer'))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'The approved account', content: new OA\JsonContent(ref: '#/components/schemas/User')),
+            new OA\Response(response: 400, description: 'The account is already active', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 404, description: 'Officer not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+        ]
+    )]
+    public function putUsersByIdApprove() {}
 
     #[OA\Get(
         path: '/users/{id}/tickets', tags: ['users'], summary: 'Tickets issued by one officer',
@@ -73,6 +99,8 @@ class UserPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Tickets of the officer', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Ticket'))),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Officer not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -85,6 +113,8 @@ class UserPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Incidents of the officer', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Incident'))),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Officer not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
